@@ -1,10 +1,11 @@
 # app/modules/notifications/services.py
+from typing import List, Optional
+
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models.event import Event
-from app.models.role import Role
 from app.models.user import User
 
 from .models import Notification, NotificationRule, NotificationStatus
@@ -20,13 +21,13 @@ from .schemas import (
 async def create_notification(
     session: AsyncSession, data: NotificationCreate
 ) -> NotificationResponse:
-    event = await session.get(Event, data.event_id)
-    if event is None:
-        raise ValueError("Event not found")
-
     user = await session.get(User, data.user_id)
     if user is None:
         raise ValueError("User not found")
+
+    event = await session.get(Event, data.event_id)
+    if event is None:
+        raise ValueError("Event not found")
 
     if data.rule_id is not None:
         stmt = select(NotificationRule).where(
@@ -38,9 +39,11 @@ async def create_notification(
 
         if not rule:
             raise ValueError("Notification rule is inactive or not found")
+        
         if rule.channel != data.channel:
             raise ValueError("Notification channel does not match its rule")
 
+    # 3. ساخت نوتیفیکیشن
     notification = Notification(
         event_id=data.event_id,
         user_id=data.user_id,
@@ -56,14 +59,14 @@ async def create_notification(
     except IntegrityError as exc:
         await session.rollback()
         raise ValueError("Notification violates a database constraint") from exc
+    
     await session.refresh(notification)
-
     return NotificationResponse.model_validate(notification)
 
 
 async def get_user_notifications(
     session: AsyncSession, user_id: int, skip: int = 0, limit: int = 20
-) -> list[NotificationResponse]:
+) -> List[NotificationResponse]:
     stmt = (
         select(Notification)
         .where(Notification.user_id == user_id)
@@ -75,16 +78,10 @@ async def get_user_notifications(
     return [NotificationResponse.model_validate(n) for n in result.all()]
 
 
-
-
 async def create_notification_rule(
     session: AsyncSession, data: NotificationRuleCreate
 ) -> NotificationRuleResponse:
-
-    role = await session.get(Role, data.role_id)
-    if role is None:
-        raise ValueError("Role not found")
-
+    
     stmt = select(NotificationRule).where(
         NotificationRule.event_type == data.event_type,
         NotificationRule.role_id == data.role_id,
@@ -106,11 +103,9 @@ async def create_notification_rule(
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
-        raise ValueError(
-            "A rule with this event_type, role and channel already exists"
-        ) from exc
+        raise ValueError("Invalid role_id or database constraint violation") from exc
+    
     await session.refresh(rule)
-
     return NotificationRuleResponse.model_validate(rule)
 
 
@@ -118,8 +113,8 @@ async def list_notification_rules(
     session: AsyncSession,
     skip: int = 0,
     limit: int = 50,
-    event_type: str | None = None,
-) -> list[NotificationRuleResponse]:
+    event_type: Optional[str] = None,
+) -> List[NotificationRuleResponse]:
     stmt = select(NotificationRule).order_by(NotificationRule.id).offset(skip).limit(limit)
 
     if event_type:
@@ -140,10 +135,7 @@ async def update_notification_rule(
         raise ValueError("Notification rule not found")
 
     update_data = data.model_dump(exclude_unset=True)
-    if "role_id" in update_data:
-        role = await session.get(Role, update_data["role_id"])
-        if role is None:
-            raise ValueError("Role not found")
+    
     for field, value in update_data.items():
         setattr(rule, field, value)
 
@@ -152,11 +144,9 @@ async def update_notification_rule(
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
-        raise ValueError(
-            "A rule with this event_type, role and channel already exists"
-        ) from exc
+        raise ValueError("Update violates a database constraint (e.g., invalid role_id or duplicate rule)") from exc
+    
     await session.refresh(rule)
-
     return NotificationRuleResponse.model_validate(rule)
 
 
@@ -173,5 +163,6 @@ async def delete_notification_rule(session: AsyncSession, rule_id: int) -> bool:
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
-        raise ValueError("Rule is referenced by existing notifications") from exc
+        raise ValueError("Rule is referenced by existing notifications and cannot be deleted") from exc
+    
     return True

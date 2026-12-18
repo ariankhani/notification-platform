@@ -8,6 +8,7 @@ from app.api.endpoints import auth, users
 from app.db.engine import create_db_engine, create_session_factory
 from app.modules.health.router import router as health_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.roles.router import router as roles_router
 
 
 @asynccontextmanager
@@ -31,10 +32,13 @@ app = FastAPI(
 def root():
     return {"message": "Notification Platform is running"}
 
+app.include_router(auth.router)
+app.include_router(users.router)
+
+app.include_router(roles_router)
+
 
 app.include_router(notifications_router)
 
 app.include_router(health_router)
 
-app.include_router(auth.router)
-app.include_router(users.router)

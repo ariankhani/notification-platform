@@ -12,7 +12,6 @@ from app.schemas.notification import (
     NotificationRuleResponse,
     NotificationStatus,
 )
-from app.schemas.role import RoleBase, RoleCreate, RoleResponse, UserRoleAssign
 from app.schemas.user import UserBase, UserCreate, UserResponse
 
 __all__ = [
@@ -29,11 +28,7 @@ __all__ = [
     "NotificationRuleCreate",
     "NotificationRuleResponse",
     "NotificationStatus",
-    "RoleBase",
-    "RoleCreate",
-    "RoleResponse",
     "UserBase",
     "UserCreate",
     "UserResponse",
-    "UserRoleAssign",
 ]

@@ -1,12 +1,12 @@
 from sqlmodel import Field, SQLModel
 
-from app.schemas.role import RoleBase
 
-
-class Role(RoleBase, table=True):
+class Role(SQLModel, table=True):
     __tablename__ = "roles"
 
     id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(max_length=50, unique=True, index=True)
+    description: str | None = Field(default=None, max_length=200)
 
 
 class UserRole(SQLModel, table=True):
