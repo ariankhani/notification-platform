@@ -1,12 +1,11 @@
 # app/modules/notifications/services.py
-from typing import List, Optional
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.models.event import Event
 from app.models.user import User
+from app.modules.events.models import Event
 
 from .models import Notification, NotificationRule, NotificationStatus
 from .schemas import (
@@ -66,7 +65,7 @@ async def create_notification(
 
 async def get_user_notifications(
     session: AsyncSession, user_id: int, skip: int = 0, limit: int = 20
-) -> List[NotificationResponse]:
+) -> list[NotificationResponse]:
     stmt = (
         select(Notification)
         .where(Notification.user_id == user_id)
@@ -113,8 +112,8 @@ async def list_notification_rules(
     session: AsyncSession,
     skip: int = 0,
     limit: int = 50,
-    event_type: Optional[str] = None,
-) -> List[NotificationRuleResponse]:
+    event_type: str | None = None,
+) -> list[NotificationRuleResponse]:
     stmt = select(NotificationRule).order_by(NotificationRule.id).offset(skip).limit(limit)
 
     if event_type:

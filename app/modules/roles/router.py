@@ -16,7 +16,6 @@ from .schemas import (
 
 router = APIRouter(prefix="/roles", tags=["Roles"])
 
-# ✅ تعریف Dependency به صورت ماژولار (رفع خطای B008 و تمیزتر شدن کد)
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 

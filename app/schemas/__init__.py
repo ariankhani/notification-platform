@@ -3,7 +3,6 @@ from app.schemas.delivery import (
     DeliveryAttemptBase,
     DeliveryAttemptResponse,
 )
-from app.schemas.event import EventBase, EventCreate, EventResponse, EventStatus
 from app.schemas.notification import (
     NotificationBase,
     NotificationResponse,
@@ -18,10 +17,6 @@ __all__ = [
     "AttemptStatus",
     "DeliveryAttemptBase",
     "DeliveryAttemptResponse",
-    "EventBase",
-    "EventCreate",
-    "EventResponse",
-    "EventStatus",
     "NotificationBase",
     "NotificationResponse",
     "NotificationRuleBase",
